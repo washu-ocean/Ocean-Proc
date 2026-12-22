@@ -222,7 +222,8 @@ def main():
             else:
                 parser.error(f"longitudinal argument cannot have more than 2 elements: {lg_group}")
         flags.longitudinal = True
-
+        
+    flags.image_version = args.image_version
     preproc_image = f"{defaults.image_name}:{args.image_version}"
     if args.preproc_image_path:
         flags.apptainer = True
@@ -309,12 +310,12 @@ def main():
     ignore_list.extend(other_sub_paths)
     bids_layout = BIDSLayout(args.bids_path, validate=False, indexer=BIDSLayoutIndexer(ignore=ignore_list, validate=False))
 
-    ##### Remove the scans marked as 'unusable' #####
-    remove_unusable_runs(
-        bids_layout=bids_layout,
-        subject=args.subject,
-        session=args.session
-    )
+    # ##### Remove the scans marked as 'unusable' #####
+    # remove_unusable_runs(
+    #     bids_layout=bids_layout,
+    #     subject=args.subject,
+    #     session=args.session
+    # )
 
     ##### Pair field maps to functional runs #####
     if not args.anat_only and not args.skip_fmap_pairing:
@@ -326,7 +327,7 @@ def main():
             )
         else:
             # update the bids layout
-            bids_layout = BIDSLayout(args.bids_path, validate=False, indexer=BIDSLayoutIndexer(ignore=ignore_list, validate=False))
+            # bids_layout = BIDSLayout(args.bids_path, validate=False, indexer=BIDSLayoutIndexer(ignore=ignore_list, validate=False))
             map_fmap_to_func(
                 subject=args.subject,
                 session=args.session,
