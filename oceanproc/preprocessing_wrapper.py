@@ -21,13 +21,13 @@ plt.set_loglevel("warning")
 
 adult_defaults = SimpleNamespace(
     image_name="nipreps/fmriprep",
-    image_version="23.1.4",
+    image_version="25.2.5",
     derivs_subfolder="fmriprep",
 )
 
 infant_defaults = SimpleNamespace(
     image_name="nipreps/nibabies",
-    image_version="25.0.1",
+    image_version="26.0.1",
     derivs_subfolder="nibabies",
 )
 
@@ -41,6 +41,7 @@ mount_opts = {
 
 @debug_logging
 def run_preprocessing(subject:str,
+                      session:str,
                       bids_path:Path,
                       derivs_path:Path,
                       work_path:Path,
@@ -49,7 +50,6 @@ def run_preprocessing(subject:str,
                       title:str,
                       option_chain:str,
                       additional_mounts:dict[str, ],
-                      session:str = None,
                       remove_work_folder:bool = True):
     """
     Run preprocessing with parameters.
@@ -108,6 +108,10 @@ def run_preprocessing(subject:str,
             cmd_prelude += f" --group-add {mygid} "
         mount_flag = "-v"
 
+    image_version_num = float(flags.image_version.rsplit(".",1)[0])
+    add_session_label = flags.infant or (image_version_num >= 25.2)
+    session_arg = "--session-id" if flags.infant else "--session-label"
+
     additional_mount_paths = []
     additional_mount_args = []
     mount_dex = 1
@@ -128,6 +132,8 @@ def run_preprocessing(subject:str,
     additional_mount_paths = " ".join(additional_mount_paths)
     additional_mount_args = " ".join(additional_mount_args)
 
+    
+
     preproc_command = f"""{cmd_prelude}
                             {mount_flag} {license_file.resolve()}:{license_mount}:ro
                             {mount_flag} {bids_path.resolve()}:{bids_mount}:ro
@@ -136,7 +142,7 @@ def run_preprocessing(subject:str,
                             {additional_mount_paths}
                             {image_name} {bids_mount} {derivs_mount} participant
                             --participant-label {subject} 
-                            {f'--session-id {session}' if session else ''}
+                            {f'{session_arg} {session}' if add_session_label else ''}
                             -w {work_mount} --verbose
                             {additional_mount_args}
                             {option_chain}"""
@@ -379,7 +385,7 @@ def process_data(subject:str,
     preproc_title = "NiBabies" if flags.infant else "fMRIPrep"
 
     preproc_success = run_preprocessing(subject=subject,
-                                        session=session if flags.infant else None,
+                                        session=session,
                                         bids_path=bids_path,
                                         derivs_path=derivs_path,
                                         work_path=work_path,
